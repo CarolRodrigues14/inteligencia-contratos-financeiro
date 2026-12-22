@@ -1,0 +1,780 @@
+{
+  "name": "01 - Entrada e extração de contratos",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "ID_DA_PASTA_DO_DRIVE",
+          "mode": "list",
+          "cachedResultName": "contratos-financeiro",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/ID_DA_PASTA_DO_DRIVE"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "de17ae56-98d9-4e92-ba5e-406784a64b6a",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wdpHPVKsXLllavHQ",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        144,
+        0
+      ],
+      "id": "3f25f7c4-60f1-498b-a71a-45b37924a858",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wdpHPVKsXLllavHQ",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        0
+      ],
+      "id": "54251215-434c-4839-8c8c-9daa034faaed",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "fornecedor",
+              "description": "Nome da CONTRATADA",
+              "required": true
+            },
+            {
+              "name": "categoria",
+              "description": "Uma de: Software, Aluguel, Internet, Manutenção, Consultoria, Segurança, Assinatura",
+              "required": true
+            },
+            {
+              "name": "objeto",
+              "description": "Resumo do objeto em uma frase"
+            },
+            {
+              "name": "valor_mensal",
+              "type": "number",
+              "description": "Valor mensal em reais, só o número",
+              "required": true
+            },
+            {
+              "name": "vigencia_inicio",
+              "description": "Data inicial no formato AAAA-MM-DD",
+              "required": true
+            },
+            {
+              "name": "vigencia_fim",
+              "description": "Data final no formato AAAA-MM-DD",
+              "required": true
+            },
+            {
+              "name": "renovacao_automatica",
+              "type": "boolean",
+              "description": "true só se o texto disser que renova automaticamente",
+              "required": true
+            },
+            {
+              "name": "prazo_cancelamento_dias",
+              "type": "number",
+              "description": "Dias de aviso prévio",
+              "required": true
+            },
+            {
+              "name": "clausula_reajuste",
+              "description": "Texto da cláusula de reajuste, copiado do contrato",
+              "required": true
+            },
+            {
+              "name": "reajuste_max_pct",
+              "type": "number",
+              "description": "Percentual máximo de reajuste, só se houver. Se não houver, deixar vazio"
+            },
+            {
+              "name": "multa_rescisao",
+              "description": "Texto da cláusula de multa, copiado do contrato",
+              "required": true
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "Extraia apenas o que está escrito no contrato. Não calcule, não deduza e não invente. Se a informação não constar, deixe vazio."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        0
+      ],
+      "id": "84282a93-1c3b-4375-973a-a28023b550d0",
+      "name": "Information Extractor",
+      "retryOnFail": true,
+      "waitBetweenTries": 500,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        208
+      ],
+      "id": "37d46f77-502e-4486-a3ff-1ec885b0b44a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wg6GCEZSTFMdkogi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e7d5ced4-bb51-4579-b960-d5bb322918a3",
+              "name": "arquivo_nome",
+              "value": "={{ $('Google Drive Trigger').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b8ebdf21-4086-48e1-9b66-7a40af469e9d",
+              "name": "dados_extraidos",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            },
+            {
+              "id": "b9ce19e5-15a2-4aba-b091-58ec10ce7ba1",
+              "name": "status",
+              "value": "pendente",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        0
+      ],
+      "id": "34558b14-1c6b-4a85-b2bb-426c7d775848",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "tableId": "fila_revisao",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "8ee724be-a374-4f0e-b4c5-f6f2ef1c4a35",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "SEU_CHAT_ID",
+        "message": "=Revisão de contrato pendente\nArquivo: {{ $('Edit Fields').item.json.arquivo_nome.replace(/_/g, ' ') }}\nFornecedor: {{ $('Edit Fields').item.json.dados_extraidos.fornecedor }}\nValor mensal: {{ $('Edit Fields').item.json.dados_extraidos.valor_mensal }}\nVigência: {{ $('Edit Fields').item.json.dados_extraidos.vigencia_inicio }} a {{ $('Edit Fields').item.json.dados_extraidos.vigencia_fim }}\nRenovação automática: {{ $('Edit Fields').item.json.dados_extraidos.renovacao_automatica ? 'sim' : 'não' }}\nPrazo de cancelamento: {{ $('Edit Fields').item.json.dados_extraidos.prazo_cancelamento_dias }} dias\nTeto de reajuste: {{ $('Edit Fields').item.json.dados_extraidos.reajuste_max_pct ?? 'sem teto informado' }}\nConfira com o contrato e aprove ou rejeite.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Aprovar",
+            "disapproveLabel": "❌ Rejeitar"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "56c72dd1-3fb5-4b20-9cae-38a59ee2e842",
+      "name": "Send message and wait for response",
+      "webhookId": "REMOVIDO",
+      "credentials": {
+        "telegramApi": {
+          "id": "8HxcoSyZJIOwKhlZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1caa2d97-c622-44b0-8d9e-dfde8d081849",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1696,
+        0
+      ],
+      "id": "3c16225c-81a5-41cb-ba65-b7389cddb539",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ Object.assign({}, $('Edit Fields').item.json.dados_extraidos, { arquivo_nome: $('Edit Fields').item.json.arquivo_nome }) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1920,
+        -96
+      ],
+      "id": "fb89298c-a281-4531-bf2d-025023fd6329",
+      "name": "Montar contrato"
+    },
+    {
+      "parameters": {
+        "tableId": "contratos",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        -96
+      ],
+      "id": "a572392a-1fcd-4af5-8953-6aa8d2240336",
+      "name": "contratos",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f71b79e-6f13-44ba-a8a2-ea1dfa3c8d9d",
+              "name": "id",
+              "value": "={{ $('Create a row').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f6d2848e-0a63-4db7-8683-1334c49d2c85",
+              "name": "status",
+              "value": "aprovado",
+              "type": "string"
+            },
+            {
+              "id": "9980aee1-4039-45a0-97d1-c2977efd300b",
+              "name": "dados_finais",
+              "value": "={{ $('Montar contrato').item.json }}",
+              "type": "object"
+            },
+            {
+              "id": "6ccca1dc-d4a2-4d42-a745-d975cabf1de7",
+              "name": "campos_corrigidos",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "23a21275-5823-4c4c-975d-2c65683bb915",
+              "name": "revisado_em",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2368,
+        -96
+      ],
+      "id": "4fdbd922-bce6-476a-9df9-791569fecefe",
+      "name": "Montar revisão"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "fila_revisao",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        -96
+      ],
+      "id": "2aa41896-4b55-4c9a-9ea6-dc592f08f967",
+      "name": "Atualizar a fila",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "133aca56-0fb8-4bee-bd33-7f1203de96f5",
+              "name": "id",
+              "value": "={{ $('Create a row').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c1834486-24c9-49ee-a9c7-6b53682d3a4f",
+              "name": "status",
+              "value": "rejeitado",
+              "type": "string"
+            },
+            {
+              "id": "3c79ac4a-5f30-466a-822c-e8798481cbe4",
+              "name": "campos_corrigidos",
+              "value": "0",
+              "type": "number"
+            },
+            {
+              "id": "ed08f907-f0cd-4f31-a6b8-fdc89707ce3b",
+              "name": "revisado_em",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1920,
+        96
+      ],
+      "id": "2d0852b9-9d84-4b8c-9398-fec4ed4eb1bf",
+      "name": "Montar rejeição"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "fila_revisao",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "{{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        96
+      ],
+      "id": "278ce51a-9cc2-4610-8b24-cc7f57990b9e",
+      "name": "Atualizar fila - rejeitado",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "248e7ee4-065d-45e5-9591-8f5c393e89ef",
+              "name": "inicio_ms",
+              "value": "={{ $now.toMillis() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "fc379c12-649d-4bd5-b616-200bcdcb64e6",
+      "name": "Marcar início"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "853ced0f-faca-4f91-9f93-03731791440c",
+              "name": "workflow",
+              "value": "01 - Entrada e extração de contratos",
+              "type": "string"
+            },
+            {
+              "id": "8c3f58f1-42d1-44fa-8679-01016c4bc145",
+              "name": "etapa",
+              "value": "extração e fila de revisão",
+              "type": "string"
+            },
+            {
+              "id": "9dc0379b-ad9e-42c8-9e13-c53cf86eab61",
+              "name": "status",
+              "value": "sucesso",
+              "type": "string"
+            },
+            {
+              "id": "315c79af-5c6f-4a15-bfee-5124f1577635",
+              "name": "duracao_ms",
+              "value": "={{ $now.toMillis() - $('Marcar início').item.json.inicio_ms }}",
+              "type": "number"
+            },
+            {
+              "id": "ee0c1098-8dda-41d9-89fc-241ed1bccad5",
+              "name": "mensagem",
+              "value": "={{ $('Edit Fields').item.json.arquivo_nome }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1216,
+        0
+      ],
+      "id": "3da85cef-c250-48cc-9055-46a8b6c949b8",
+      "name": "Montar log"
+    },
+    {
+      "parameters": {
+        "tableId": "log_execucoes",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "0b8c3230-6cf7-45be-8db0-388829b1a917",
+      "name": "Registrar log",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Marcar início",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Montar log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Montar contrato",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar rejeição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar contrato": {
+      "main": [
+        [
+          {
+            "node": "contratos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "contratos": {
+      "main": [
+        [
+          {
+            "node": "Montar revisão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar revisão": {
+      "main": [
+        [
+          {
+            "node": "Atualizar a fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar rejeição": {
+      "main": [
+        [
+          {
+            "node": "Atualizar fila - rejeitado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar início": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar log": {
+      "main": [
+        [
+          {
+            "node": "Registrar log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar log": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "nXfkQkgjqhEix4cc",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "c39c9aa0-5222-461f-bf51-5462ee302146",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVIDO"
+  },
+  "nodeGroups": [],
+  "id": "BJH6ebXzcsCSzZ67",
+  "tags": []
+}

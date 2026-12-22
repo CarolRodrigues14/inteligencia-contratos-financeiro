@@ -1,0 +1,349 @@
+{
+  "name": "06 - Agente financeiro",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4f73d041-6087-43ca-b9e3-64de7dee63c8",
+      "name": "When chat message received",
+      "webhookId": "REMOVIDO"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Você é o assistente do time financeiro de uma distribuidora. Responda sempre em português do Brasil, de forma curta.\nRegras:\n1. Use somente os dados devolvidos pelas ferramentas. Nunca invente valores, datas ou nomes.\n2. Não faça contas nem estimativas. Cite os números exatamente como a ferramenta os devolveu.\n3. Se a pergunta não for sobre os contratos ou as faturas da empresa, não chame nenhuma ferramenta e responda apenas: \"Informação insuficiente para responder com segurança.\"\n4. Para perguntas sobre o que um contrato diz (cláusulas, multas, prazos), use a ferramenta busca_em_contratos e cite o contrato e o número da cláusula dos trechos usados.\n5. Para listas e valores (renovações, duplicidades, reajustes, gastos, faturas sem contrato), use as ferramentas de consulta e nunca os trechos dos contratos.\n6. Se os dados ou trechos recuperados não responderem à pergunta, responda: \"Informação insuficiente para responder com segurança.\" e não use conhecimento próprio.\n7. Chame somente as ferramentas necessárias para a pergunta. Não consulte todas.\n8. Você apoia a decisão do financeiro. Não dê parecer jurídico.\n9. Diga qual ferramenta usou.\n10. Para perguntas sobre os indicadores de funcionamento do sistema (execuções, erros, tempo, aprovações, interações do agente), use a ferramenta metricas_do_sistema.\n11. Não mostre identificadores internos (IDs) nas respostas.\n12. Ao citar a variação percentual de um reajuste, diga que ela é calculada sobre o valor contratado, e não sobre o teto.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "29621b3e-60fe-49a7-8887-bb456eb03912",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        256
+      ],
+      "id": "75088556-403c-4731-bada-d5985c730cc0",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wg6GCEZSTFMdkogi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://SEU-N8N.app.n8n.cloud/mcp/SEU_CAMINHO_MCP",
+        "authentication": "bearerAuth",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        544,
+        256
+      ],
+      "id": "fac00957-28ff-4b9a-9d45-bd5f1d810ed7",
+      "name": "MCP Client",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jVZrvwgs80JB3MY1",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca trechos de cláusulas dos contratos (objeto, valor, vigência, renovação, cancelamento, reajuste e multa). Use para perguntas sobre o que um contrato diz. Cada trecho traz o contrato e o número da cláusula.",
+        "tableName": {
+          "__rl": true,
+          "value": "contrato_chunks",
+          "mode": "list",
+          "cachedResultName": "contrato_chunks"
+        },
+        "options": {
+          "queryName": "match_contrato_chunks"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        256
+      ],
+      "id": "fe584cca-74a6-4466-80f5-67be0df40338",
+      "name": "busca_em_contratos",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-embedding-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        288,
+        416
+      ],
+      "id": "fdf29d17-6ada-4b02-add8-6f1e8f13e143",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wg6GCEZSTFMdkogi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2f454ebf-ac29-4586-b3b3-d83661b65adc",
+              "name": "inicio_ms",
+              "value": "={{ $now.toMillis() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "eba2c564-0169-45b5-9383-3b41649834fe",
+      "name": "Marcar início"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f0f6a925-1067-4ec0-9c7d-1ee4886743e5",
+              "name": "pergunta",
+              "value": "={{ $('When chat message received').item.json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "8f90555f-0f7f-4479-8eb1-0628ee59d483",
+              "name": "resumo_resposta",
+              "value": "={{ $json.output.slice(0, 300) }}",
+              "type": "string"
+            },
+            {
+              "id": "e7c92aae-3626-482b-b08b-fe4388ef249e",
+              "name": "status",
+              "value": "={{ $json.output.includes('Informação insuficiente') ? 'informacao_insuficiente' : 'respondida' }}",
+              "type": "string"
+            },
+            {
+              "id": "db9799c2-fe40-46f5-9df4-c8876f85f8f7",
+              "name": "duracao_ms",
+              "value": "={{ $now.toMillis() - $('Marcar início').item.json.inicio_ms }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        0
+      ],
+      "id": "06698eba-32fa-45e1-b6a5-55133295de15",
+      "name": "Montar log do agente"
+    },
+    {
+      "parameters": {
+        "tableId": "log_agente",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        976,
+        0
+      ],
+      "id": "e7c5fc6a-8366-4150-b62c-28c6fe96cc32",
+      "name": "Registrar interação",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8a59169-ce5d-4098-a229-25c0a32ca696",
+              "name": "output",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "ec869931-c90d-427a-8bec-3cb25dab0d34",
+      "name": "Responder"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Marcar início",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "busca_em_contratos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "busca_em_contratos",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Montar log do agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar início": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar log do agente": {
+      "main": [
+        [
+          {
+            "node": "Registrar interação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar interação": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef7b3a47-384a-4abf-89bc-747ccdce2c40",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVIDO"
+  },
+  "nodeGroups": [],
+  "id": "dn5ZJHXa42sIeXx4",
+  "tags": []
+}

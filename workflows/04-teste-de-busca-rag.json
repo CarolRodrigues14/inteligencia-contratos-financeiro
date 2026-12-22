@@ -1,0 +1,126 @@
+{
+  "name": "04 - Teste de busca RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -32
+      ],
+      "id": "c38efd2c-2c46-405e-8f90-cc5ed8759fb4",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "value": "contrato_chunks",
+          "mode": "list",
+          "cachedResultName": "contrato_chunks"
+        },
+        "prompt": "={{ $json.pergunta }}",
+        "options": {
+          "queryName": "match_contrato_chunks"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "17a132c0-0227-444f-8118-6895ecb12de1",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-embedding-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        96,
+        192
+      ],
+      "id": "d66e33f1-ce02-4e26-a9fe-c7cb68df28aa",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wg6GCEZSTFMdkogi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { pergunta: 'Qual o teto de reajuste do contrato de internet?' } },\n  { json: { pergunta: 'Qual a multa de rescisão do aluguel?' } },\n  { json: { pergunta: 'Quais contratos renovam automaticamente?' } },\n  { json: { pergunta: 'Qual a política de férias dos funcionários?' } },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -32
+      ],
+      "id": "8b0cd544-0ff8-4ae9-8042-e35c8561f7e8",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2894909d-d04e-4447-a9f9-acad95b50e4b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVIDO"
+  },
+  "nodeGroups": [],
+  "id": "OVQtPv8UZKOnFk1P",
+  "tags": []
+}

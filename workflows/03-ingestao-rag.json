@@ -1,0 +1,276 @@
+{
+  "name": "03 - Ingestão RAG dos contratos",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        -16
+      ],
+      "id": "79832c40-5b8e-45ae-aea6-eed78803435e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "*",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "ID_DA_PASTA_DO_DRIVE",
+            "mode": "list",
+            "cachedResultName": "contratos-financeiro",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/ID_DA_PASTA_DO_DRIVE"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -272,
+        -16
+      ],
+      "id": "5ae3d952-653e-4163-bf83-094cb69a8a13",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wdpHPVKsXLllavHQ",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -48,
+        -16
+      ],
+      "id": "03551387-dd2e-45b2-8dc6-8ccd0babf579",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wdpHPVKsXLllavHQ",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -16
+      ],
+      "id": "6c722043-dcb4-47cd-84c8-8b7377095e16",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const saida = [];\nconst itens = $input.all();\n\nitens.forEach((item, i) => {\n  const texto = item.json.text || '';\n  const arquivo = $('Search files and folders').itemMatching(i).json.name;\n\n  const titulo = texto.split('CONTRATANTE:')[0].replace(/\\s+/g, ' ').trim();\n  const m = texto.match(/CONTRATADA:\\s*(.+?),\\s*CNPJ/);\n  const fornecedor = m ? m[1].trim() : '';\n\n  const re = /CLÁUSULA\\s+(\\d+)ª\\s+–\\s+([^\\n]+)\\n([\\s\\S]*?)(?=\\nCLÁUSULA\\s+\\d+ª|\\nDocumento fictício|$)/g;\n  let c;\n  while ((c = re.exec(texto)) !== null) {\n    const numero = Number(c[1]);\n    const nome = c[2].trim();\n    const corpo = c[3].replace(/\\s+/g, ' ').trim();\n    saida.push({\n      json: {\n        content: `${titulo} | Fornecedor: ${fornecedor} | CLÁUSULA ${numero}ª – ${nome}: ${corpo}`,\n        metadata: { arquivo, fornecedor, titulo, clausula: numero, clausula_nome: nome },\n      },\n    });\n  }\n});\n\nreturn saida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -16
+      ],
+      "id": "81c1a773-9e20-4f79-aa71-e6d3e79771ad",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "contrato_chunks",
+          "mode": "list",
+          "cachedResultName": "contrato_chunks"
+        },
+        "options": {
+          "queryName": "match_contrato_chunks"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        624,
+        -16
+      ],
+      "id": "5f46b476-925f-47cd-b3ee-d1cf21b5e1b8",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-embedding-2"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        672,
+        192
+      ],
+      "id": "f5423241-027c-4f42-a51d-659492038d8a",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wg6GCEZSTFMdkogi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.content }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "arquivo",
+                "value": "={{ $json.metadata.arquivo }}"
+              },
+              {
+                "name": "fornecedor",
+                "value": "={{ $json.metadata.fornecedor }}"
+              },
+              {
+                "name": "clausula",
+                "value": "={{ $json.metadata.clausula }}"
+              },
+              {
+                "name": "clausula_nome",
+                "value": "={{ $json.metadata.clausula_nome }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        192
+      ],
+      "id": "92f639c4-7401-419b-a538-7a9455002091",
+      "name": "Default Data Loader"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b66fd388-9f26-4408-875c-9c5e6681ce0f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVIDO"
+  },
+  "nodeGroups": [],
+  "id": "8Exju1yiTRUsA2Vx",
+  "tags": []
+}

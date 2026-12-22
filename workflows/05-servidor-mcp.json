@@ -1,0 +1,246 @@
+{
+  "name": "05 - Servidor MCP",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "SEU_CAMINHO_MCP"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1518b90f-e496-47da-ae32-4843e83dce45",
+      "name": "MCP Server Trigger",
+      "webhookId": "REMOVIDO",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "jVZrvwgs80JB3MY1",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lista faturas cobradas mais de uma vez (mesmo fornecedor, número, competência e valor), com o total cobrado e o valor possivelmente indevido. Não recebe parâmetros.",
+        "operation": "getAll",
+        "tableId": "v_duplicidades",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        192
+      ],
+      "id": "e8e65fc7-9034-46fe-a3af-574fff2de811",
+      "name": "duplicidades_de_faturas",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lista todos os contratos ativos com fornecedor, categoria, valor mensal, fim da vigência, se renova automaticamente, dias de aviso para cancelar, prazo final para cancelar e dias restantes até esse prazo (número negativo significa que o prazo já passou). Não recebe parâmetros.",
+        "operation": "getAll",
+        "tableId": "v_contratos_prazos",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        192
+      ],
+      "id": "8768e8db-bc93-48bb-9db9-d31089af4b7e",
+      "name": "prazos_dos_contratos",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lista faturas cobradas acima do valor contratado mais o teto de reajuste, com valor faturado, valor máximo previsto e variação percentual. Não recebe parâmetros.",
+        "operation": "getAll",
+        "tableId": "v_reajustes_acima_do_teto",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        32,
+        192
+      ],
+      "id": "5021c40b-4954-4713-839d-0b76feeef3b3",
+      "name": "reajustes_acima_do_teto",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Total faturado por categoria de contrato e mês de competência, com quantidade de faturas e quantas parecem repetidas. Inclui a linha \"Sem contrato\" para faturas sem contrato correspondente. Não recebe parâmetros.",
+        "operation": "getAll",
+        "tableId": "v_gasto_por_categoria",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        272,
+        192
+      ],
+      "id": "7bc7920e-7d90-44ed-9793-4e9bebd1ac3d",
+      "name": "gasto_por_categoria",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lista faturas que não têm contrato correspondente, com fornecedor, número, competência, valor e vencimento. Não recebe parâmetros.",
+        "operation": "getAll",
+        "tableId": "v_faturas_sem_contrato",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        448,
+        192
+      ],
+      "id": "229d32c2-b711-4a40-a6c8-d105c50faf55",
+      "name": "faturas_sem_contrato",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Mostra os indicadores de funcionamento do sistema (execuções com sucesso e erro, tempo mediano, contratos aprovados, rejeitados e pendentes, taxa de aprovação, interações do agente, respostas aprovadas e corrigidas). Não recebe parâmetros.",
+        "operation": "getAll",
+        "tableId": "v_metricas",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        624,
+        192
+      ],
+      "id": "5f49763d-56c3-4814-8433-2c1f12af9bf2",
+      "name": "metricas_do_sistema",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "duplicidades_de_faturas": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prazos_dos_contratos": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "reajustes_acima_do_teto": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gasto_por_categoria": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "faturas_sem_contrato": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "metricas_do_sistema": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7964bd32-3b17-4fb9-98b5-e0fdb8f9714a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVIDO"
+  },
+  "nodeGroups": [],
+  "id": "LY9DWMJnpZvpi3sf",
+  "tags": []
+}

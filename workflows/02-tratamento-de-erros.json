@@ -1,0 +1,150 @@
+{
+  "name": "02 - Tratamento de erros",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        0
+      ],
+      "id": "e652e9ed-7719-4ef9-9666-50b122d7b9ba",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d388116a-a42a-4f0b-8669-fdb252d1def3",
+              "name": "workflow",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "21fae2b0-d3f3-420b-8cfc-eb3aebb07f0d",
+              "name": "etapa",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? 'gatilho do workflow' }}",
+              "type": "string"
+            },
+            {
+              "id": "7a88626c-39d9-4627-a85c-1ad19d741acb",
+              "name": "status",
+              "value": "erro",
+              "type": "string"
+            },
+            {
+              "id": "8060873e-f306-4aaa-94fd-efe2b5bd4444",
+              "name": "mensagem",
+              "value": "={{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'sem mensagem no payload' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -288,
+        0
+      ],
+      "id": "46d856a5-2cab-4f08-ba42-2caef0b43846",
+      "name": "Montar log de erro"
+    },
+    {
+      "parameters": {
+        "tableId": "log_execucoes",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "a72a40f7-f01c-4f53-90dc-cef581f5217b",
+      "name": "Registrar erro",
+      "credentials": {
+        "supabaseApi": {
+          "id": "T9RAyvv7vkmPY0yo",
+          "name": "Supabase - contratos-financeiro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "SEU_CHAT_ID",
+        "text": "=Falha no fluxo {{ $('Montar log de erro').item.json.workflow }} na etapa {{ $('Montar log de erro').item.json.etapa }}. Veja o detalhe na tabela log execucoes.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        0
+      ],
+      "id": "11ee8ae8-92ce-42bb-945f-347d596bdb69",
+      "name": "Send a text message",
+      "webhookId": "REMOVIDO",
+      "credentials": {
+        "telegramApi": {
+          "id": "8HxcoSyZJIOwKhlZ",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Montar log de erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar log de erro": {
+      "main": [
+        [
+          {
+            "node": "Registrar erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar erro": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "37fb776e-ec46-42c1-a63c-8ba0a8252e38",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVIDO"
+  },
+  "nodeGroups": [],
+  "id": "nXfkQkgjqhEix4cc",
+  "tags": []
+}
